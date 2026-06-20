@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Health Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 3s infinite;
+        }
+        .card-level-normal { border-color: rgb(51 65 85); }
+        .card-level-warning { border-color: rgba(234, 179, 8, 0.45); }
+        .card-level-critical { border-color: rgba(248, 113, 113, 0.5); }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- Header -->
+        <header class="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start mb-8 border-b border-slate-700 pb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-white flex items-center gap-3">
+                    <i class="fas fa-microchip text-blue-500"></i>
+                    System Health Monitor
+                </h1>
+                <p class="text-slate-400 mt-1">Demo dashboard — simulated sample values for layout preview</p>
+                <p class="text-slate-500 text-xs mt-2 flex items-center gap-2">
+                    <i class="fas fa-flask text-slate-500"></i>
+                    Not connected to Windows metrics yet
+                </p>
+            </div>
+            <div class="text-left sm:text-right flex flex-col items-start sm:items-end gap-2">
+                <span id="status-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-green-900 text-green-300 border border-green-700 animate-pulse-subtle">
+                    <i class="fas fa-circle text-[8px] mr-1"></i> SYSTEM OPERATIONAL
+                </span>
+                <p id="current-time" class="text-sm text-slate-500 font-mono"></p>
+                <p id="last-updated" class="text-xs text-slate-500">Last updated: —</p>
+                <button id="btn-refresh" type="button" class="mt-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition-colors">
+                    <i class="fas fa-sync-alt mr-1"></i> Refresh now
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            <!-- CPU Card -->
+            <div id="card-cpu" class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-xl card-level-normal">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-blue-500/10 rounded-lg">
+                        <i class="fas fa-microchip text-blue-500 text-xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Processor</span>
+                        <p id="cpu-level" class="text-[10px] mt-1 font-semibold text-emerald-400 uppercase">Normal</p>
+                    </div>
+                </div>
+                <h3 class="text-slate-400 text-sm font-medium">CPU Usage</h3>
+                <div class="mt-4 flex items-end justify-between">
+                    <span id="cpu-val" class="text-4xl font-bold text-white">24%</span>
+                    <div class="w-24 bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="cpu-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 24%"></div>
+                    </div>
+                </div>
+                <p id="cpu-sub" class="text-xs text-slate-500 mt-4 italic">Load Average: 0.45, 0.62, 0.58</p>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed" title="How busy the processor is">
+                    <i class="fas fa-circle-info text-slate-600 mr-1"></i>
+                    How busy the CPU is. High sustained use can slow other tasks.
+                </p>
+            </div>
+
+            <!-- RAM Card -->
+            <div id="card-ram" class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-xl card-level-normal">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-purple-500/10 rounded-lg">
+                        <i class="fas fa-memory text-purple-500 text-xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">Memory</span>
+                        <p id="ram-level" class="text-[10px] mt-1 font-semibold text-emerald-400 uppercase">Normal</p>
+                    </div>
+                </div>
+                <h3 class="text-slate-400 text-sm font-medium">RAM Usage</h3>
+                <div class="mt-4 flex items-end justify-between">
+                    <span id="ram-val" class="text-4xl font-bold text-white">4.2<span class="text-lg text-slate-500">/16</span><span class="text-lg text-slate-500">GB</span></span>
+                    <div class="w-24 bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="ram-bar" class="bg-purple-500 h-full transition-all duration-500" style="width: 35%"></div>
+                    </div>
+                </div>
+                <p id="ram-sub" class="text-xs text-slate-500 mt-4 italic">Available: 11.8 GB</p>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed" title="Memory in use">
+                    <i class="fas fa-circle-info text-slate-600 mr-1"></i>
+                    Memory in use. If nearly full, apps may stutter or close.
+                </p>
+            </div>
+
+            <!-- Disk Card -->
+            <div id="card-disk" class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-xl card-level-normal">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-emerald-500/10 rounded-lg">
+                        <i class="fas fa-hdd text-emerald-500 text-xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Storage</span>
+                        <p id="disk-level" class="text-[10px] mt-1 font-semibold text-emerald-400 uppercase">Normal</p>
+                    </div>
+                </div>
+                <h3 class="text-slate-400 text-sm font-medium">Disk Usage (SSD)</h3>
+                <div class="mt-4 flex items-end justify-between">
+                    <span id="disk-val" class="text-4xl font-bold text-white">62%</span>
+                    <div class="w-24 bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="disk-bar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 62%"></div>
+                    </div>
+                </div>
+                <p id="disk-sub" class="text-xs text-slate-500 mt-4 italic">Free Space: 234 GB</p>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed" title="Storage used">
+                    <i class="fas fa-circle-info text-slate-600 mr-1"></i>
+                    Main drive space used. Low free space can affect updates and saves.
+                </p>
+            </div>
+
+            <!-- Network Card -->
+            <div id="card-net" class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-xl md:col-span-2 lg:col-span-1 card-level-normal">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-amber-500/10 rounded-lg">
+                        <i class="fas fa-network-wired text-amber-500 text-xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Network</span>
+                        <p id="net-level" class="text-[10px] mt-1 font-semibold text-emerald-400 uppercase">Normal</p>
+                    </div>
+                </div>
+                <h3 class="text-slate-400 text-sm font-medium">Download Speed</h3>
+                <div class="mt-4 flex items-end justify-between">
+                    <span id="net-val" class="text-4xl font-bold text-white">12.5<span class="text-lg text-slate-500">Mb/s</span></span>
+                    <div id="net-spark" class="flex gap-1 items-end h-8">
+                        <div class="w-1 bg-amber-500 h-2 rounded-sm"></div>
+                        <div class="w-1 bg-amber-500 h-4 rounded-sm"></div>
+                        <div class="w-1 bg-amber-500 h-3 rounded-sm"></div>
+                        <div class="w-1 bg-amber-500 h-6 rounded-sm"></div>
+                        <div class="w-1 bg-amber-500 h-5 rounded-sm"></div>
+                    </div>
+                </div>
+                <p id="net-sub" class="text-xs text-slate-500 mt-4 italic">Latency: 24ms</p>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed" title="Sample network activity">
+                    <i class="fas fa-circle-info text-slate-600 mr-1"></i>
+                    Sample download activity — not a live speed test.
+                </p>
+            </div>
+
+            <!-- Temperature Card -->
+            <div id="card-temp" class="bg-slate-800 rounded-xl p-6 border border-slate-700 shadow-xl card-level-normal">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="p-3 bg-red-500/10 rounded-lg">
+                        <i class="fas fa-thermometer-half text-red-500 text-xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-red-400 uppercase tracking-wider">Thermal</span>
+                        <p id="temp-level" class="text-[10px] mt-1 font-semibold text-emerald-400 uppercase">Normal</p>
+                    </div>
+                </div>
+                <h3 class="text-slate-400 text-sm font-medium">Core Temp</h3>
+                <div class="mt-4 flex items-end justify-between">
+                    <span id="temp-val" class="text-4xl font-bold text-white">42°C</span>
+                    <div class="w-24 bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="temp-bar" class="bg-red-500 h-full transition-all duration-500" style="width: 42%"></div>
+                    </div>
+                </div>
+                <p id="temp-sub" class="text-xs text-slate-500 mt-4 italic">Status: Normal</p>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed" title="Sample heat level">
+                    <i class="fas fa-circle-info text-slate-600 mr-1"></i>
+                    Sample CPU heat. High heat may trigger fan noise or slowdown.
+                </p>
+            </div>
+
+        </div>
+
+        <!-- Footer Info -->
+        <footer class="mt-12 space-y-3 text-center text-slate-500 text-sm border-t border-slate-800 pt-6">
+            <p class="text-slate-400 max-w-2xl mx-auto leading-relaxed">
+                <i class="fas fa-plug text-slate-500 mr-1"></i>
+                For real system readings, this page needs a local PowerShell/Python data bridge.
+            </p>
+            <p>&copy; <span id="year"></span> System Health Monitor — demo view</p>
+        </footer>
+    </div>
+
+    <script>
+        const RAM_TOTAL_GB = 16;
+        const DISK_TOTAL_GB = 620;
+        const DISK_BASE_USED = 62;
+
+        const BAR_COLORS = {
+            normal: {
+                cpu: 'bg-blue-500',
+                ram: 'bg-purple-500',
+                disk: 'bg-emerald-500',
+                net: 'bg-amber-500',
+                temp: 'bg-red-500'
+            },
+            warning: {
+                cpu: 'bg-yellow-500',
+                ram: 'bg-yellow-500',
+                disk: 'bg-yellow-500',
+                net: 'bg-yellow-500',
+                temp: 'bg-orange-500'
+            },
+            critical: {
+                cpu: 'bg-red-500',
+                ram: 'bg-red-500',
+                disk: 'bg-red-500',
+                net: 'bg-red-500',
+                temp: 'bg-red-600'
+            }
+        };
+
+        const LEVEL_TEXT = {
+            normal: { label: 'Normal', class: 'text-emerald-400' },
+            warning: { label: 'Warning', class: 'text-yellow-400' },
+            critical: { label: 'Critical', class: 'text-red-400' }
+        };
+
+        const STATUS_BADGE = {
+            normal: {
+                text: 'SYSTEM OPERATIONAL',
+                class: 'px-3 py-1 rounded-full text-xs font-medium bg-green-900 text-green-300 border border-green-700 animate-pulse-subtle'
+            },
+            warning: {
+                text: 'ATTENTION NEEDED',
+                class: 'px-3 py-1 rounded-full text-xs font-medium bg-yellow-900/80 text-yellow-200 border border-yellow-700'
+            },
+            critical: {
+                text: 'ACTION RECOMMENDED',
+                class: 'px-3 py-1 rounded-full text-xs font-medium bg-red-900/80 text-red-200 border border-red-700'
+            }
+        };
+
+        function getLevel(value, warnAt, critAt) {
+            if (value >= critAt) return 'critical';
+            if (value >= warnAt) return 'warning';
+            return 'normal';
+        }
+
+        function setBarColor(barEl, metric, level) {
+            const colors = ['bg-blue-500','bg-purple-500','bg-emerald-500','bg-amber-500','bg-red-500','bg-red-600','bg-yellow-500','bg-orange-500'];
+            colors.forEach(function (c) { barEl.classList.remove(c); });
+            barEl.classList.add(BAR_COLORS[level][metric]);
+        }
+
+        function applyCardLevel(cardId, levelId, cardEl, level) {
+            cardEl.classList.remove('card-level-normal', 'card-level-warning', 'card-level-critical');
+            cardEl.classList.add('card-level-' + level);
+            const levelEl = document.getElementById(levelId);
+            const meta = LEVEL_TEXT[level];
+            levelEl.textContent = meta.label;
+            levelEl.className = 'text-[10px] mt-1 font-semibold uppercase ' + meta.class;
+        }
+
+        function updateSparkline() {
+            const spark = document.getElementById('net-spark');
+            spark.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'w-1 bg-amber-500 rounded-sm';
+                bar.style.height = (Math.floor(Math.random() * 6) + 2) * 4 + 'px';
+                spark.appendChild(bar);
+            }
+        }
+
+        function updateStatusBadge(worstLevel) {
+            const badge = document.getElementById('status-badge');
+            const cfg = STATUS_BADGE[worstLevel];
+            badge.className = cfg.class;
+            badge.innerHTML = '<i class="fas fa-circle text-[8px] mr-1"></i> ' + cfg.text;
+        }
+
+        function updateLastUpdated() {
+            const now = new Date();
+            document.getElementById('last-updated').textContent =
+                'Last updated: ' + now.toLocaleTimeString();
+        }
+
+        function updateClock() {
+            document.getElementById('current-time').textContent = new Date().toLocaleTimeString();
+        }
+
+        function simulateData() {
+            const levels = [];
+
+            // CPU
+            const cpu = Math.floor(Math.random() * 51) + 10;
+            const cpuLevel = getLevel(cpu, 70, 85);
+            levels.push(cpuLevel);
+            document.getElementById('cpu-val').textContent = cpu + '%';
+            document.getElementById('cpu-bar').style.width = cpu + '%';
+            setBarColor(document.getElementById('cpu-bar'), 'cpu', cpuLevel);
+            applyCardLevel('card-cpu', 'cpu-level', document.getElementById('card-cpu'), cpuLevel);
+            const la1 = (Math.random() * 0.8 + 0.2).toFixed(2);
+            const la2 = (Math.random() * 1.0 + 0.4).toFixed(2);
+            const la3 = (Math.random() * 0.9 + 0.3).toFixed(2);
+            document.getElementById('cpu-sub').textContent = 'Load Average: ' + la1 + ', ' + la2 + ', ' + la3;
+
+            // RAM
+            const ramUsed = parseFloat((Math.random() * 8 + 4).toFixed(1));
+            const ramPct = (ramUsed / RAM_TOTAL_GB) * 100;
+            const ramLevel = getLevel(ramPct, 75, 90);
+            levels.push(ramLevel);
+            document.getElementById('ram-val').innerHTML =
+                ramUsed + '<span class="text-lg text-slate-500">/' + RAM_TOTAL_GB + '</span><span class="text-lg text-slate-500">GB</span>';
+            document.getElementById('ram-bar').style.width = ramPct + '%';
+            setBarColor(document.getElementById('ram-bar'), 'ram', ramLevel);
+            applyCardLevel('card-ram', 'ram-level', document.getElementById('card-ram'), ramLevel);
+            document.getElementById('ram-sub').textContent =
+                'Available: ' + (RAM_TOTAL_GB - ramUsed).toFixed(1) + ' GB';
+
+            // Disk
+            const disk = DISK_BASE_USED + Math.floor(Math.random() * 3) - 1;
+            const diskLevel = getLevel(disk, 75, 90);
+            levels.push(diskLevel);
+            document.getElementById('disk-val').textContent = disk + '%';
+            document.getElementById('disk-bar').style.width = disk + '%';
+            setBarColor(document.getElementById('disk-bar'), 'disk', diskLevel);
+            applyCardLevel('card-disk', 'disk-level', document.getElementById('card-disk'), diskLevel);
+            const freeGb = Math.round(DISK_TOTAL_GB * (1 - disk / 100));
+            document.getElementById('disk-sub').textContent = 'Free Space: ' + freeGb + ' GB';
+
+            // Network
+            const net = parseFloat((Math.random() * 48 + 2).toFixed(1));
+            const latency = Math.floor(Math.random() * 40) + 12;
+            const netLevel = getLevel(latency, 60, 100);
+            levels.push(netLevel);
+            document.getElementById('net-val').innerHTML =
+                net + '<span class="text-lg text-slate-500">Mb/s</span>';
+            document.getElementById('net-sub').textContent = 'Latency: ' + latency + 'ms (simulated)';
+            applyCardLevel('card-net', 'net-level', document.getElementById('card-net'), netLevel);
+            updateSparkline();
+
+            // Temperature
+            const temp = Math.floor(Math.random() * 21) + 35;
+            const tempLevel = getLevel(temp, 50, 60);
+            levels.push(tempLevel);
+            document.getElementById('temp-val').textContent = temp + '°C';
+            document.getElementById('temp-bar').style.width = Math.min(temp, 100) + '%';
+            setBarColor(document.getElementById('temp-bar'), 'temp', tempLevel);
+            applyCardLevel('card-temp', 'temp-level', document.getElementById('card-temp'), tempLevel);
+            const tempStatus = tempLevel === 'critical' ? 'Hot' : tempLevel === 'warning' ? 'Warm' : 'Normal';
+            document.getElementById('temp-sub').textContent = 'Status: ' + tempStatus;
+
+            const rank = { normal: 0, warning: 1, critical: 2 };
+            const worst = levels.reduce(function (a, b) { return rank[b] > rank[a] ? b : a; }, 'normal');
+            updateStatusBadge(worst);
+            updateLastUpdated();
+        }
+
+        document.getElementById('year').textContent = new Date().getFullYear();
+        document.getElementById('btn-refresh').addEventListener('click', simulateData);
+
+        updateClock();
+        setInterval(updateClock, 1000);
+        simulateData();
+        setInterval(simulateData, 3000);
+    </script>
+</body>
+</html>
